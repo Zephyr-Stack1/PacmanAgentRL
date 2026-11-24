@@ -41,6 +41,8 @@ def load_training_history(csv_file = "q_learning_training_history_v2.csv"):
 
             try:
                 training_episode = int(row["training_episode"])
+                if training_episode > 2000:
+                    continue
                 score = float(row["score"])
                 episode_steps = int(row["steps"])
                 epsilon = float(row["epsilon"])
@@ -119,27 +121,23 @@ def draw_score_distribution(
     if not training_episodes:
         raise ValueError("No valid training records found.")
 
-    win_episodes = []
-    win_scores = []
-    win_steps = []
-    lose_episodes = []
-    lose_scores = []
-    lose_steps = []
+    average_episodes = []
+    average_scores = []
+    average_steps = []
 
-    for training_episode, score, win, episode_steps in zip(
-        training_episodes,
-        scores,
-        wins,
-        steps
-    ):
-        if win:
-            win_episodes.append(training_episode)
-            win_scores.append(score)
-            win_steps.append(episode_steps)
-        else:
-            lose_episodes.append(training_episode)
-            lose_scores.append(score)
-            lose_steps.append(episode_steps)
+    window_size = 10
+
+    for start in range(0, len(training_episodes), window_size):
+        end = start + window_size
+
+        episode_group = training_episodes[start:end]
+        score_group = scores[start:end]
+        step_group = steps[start:end]
+
+        # Use the last episode number of each group
+        average_episodes.append(episode_group[-1])
+        average_scores.append(sum(score_group) / len(score_group))
+        average_steps.append(sum(step_group) / len(step_group))
 
     parameter_legend = get_parameter_legend(
         epsilon_values,
@@ -147,48 +145,32 @@ def draw_score_distribution(
         gamma_values
     )
 
-    figure = plt.figure(figsize=(15, 6))
+    #figure = plt.figure(figsize=(15, 6))
 
-    score_axes = figure.add_subplot(1, 2, 1)
-    steps_axes = figure.add_subplot(1, 2, 2)
+    #score_axes = figure.add_subplot(1, 2, 1)
+    #steps_axes = figure.add_subplot(1, 2, 2)
 
-    if lose_episodes:
-        score_axes.scatter(
-            lose_episodes,
-            lose_scores,
-            color="#B00020",
-            alpha=0.20,
-            s=4,
-            label="Lose"
-        )
+    figure = plt.figure(figsize=(10, 6))
 
-        steps_axes.scatter(
-            lose_episodes,
-            lose_steps,
-            color="#B00020",
-            alpha=0.20,
-            s=4,
-            label="Lose"
-        )
+    score_axes = figure.add_subplot(1, 1, 1)
 
-    if win_episodes:
-        score_axes.scatter(
-            win_episodes,
-            win_scores,
-            color="#006400",
-            alpha=0.20,
-            s=4,
-            label="Win"
-        )
+    score_axes.plot(
+        average_episodes,
+        average_scores,
+        color="#006400",
+        linewidth=1.5,
+        label="10-Episode Average"
+    )
 
-        steps_axes.scatter(
-            win_episodes,
-            win_steps,
-            color="#006400",
-            alpha=0.20,
-            s=4,
-            label="Win"
-        )
+    '''
+    steps_axes.plot(
+        average_episodes,
+        average_steps,
+        color="#006400",
+        linewidth=1.5,
+        label="10-Episode Average"
+    )
+    '''
 
     score_axes.set_title(
         "Training Episode and Score Distribution"
@@ -203,6 +185,7 @@ def draw_score_distribution(
     )
     score_legend.get_title().set_fontfamily("monospace")
 
+    '''
     steps_axes.set_title(
         "Training Episode and Steps Distribution"
     )
@@ -214,9 +197,11 @@ def draw_score_distribution(
         title=parameter_legend,
         markerscale=4
     )
+    
     steps_legend.get_title().set_fontfamily(
         "monospace"
     )
+    '''
 
     figure.tight_layout(w_pad=7.0)
 
