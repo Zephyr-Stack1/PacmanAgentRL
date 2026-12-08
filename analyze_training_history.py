@@ -5,6 +5,10 @@ import os
 import matplotlib.pyplot as plt
 
 
+# ------------------------------------------------------------------
+# Name      : load_training_history
+# Function  : Load and validate training records from the CSV file.
+# ------------------------------------------------------------------
 def load_training_history(csv_file = "q_learning_training_history_v2.csv"):
     training_episodes = []
     scores = []
@@ -76,6 +80,10 @@ def load_training_history(csv_file = "q_learning_training_history_v2.csv"):
     )
 
 
+# ------------------------------------------------------------------
+# Name      : get_parameter_legend
+# Function  : Generate legend text for training parameters.
+# ------------------------------------------------------------------
 def get_parameter_legend(
     epsilon_values,
     alpha_values,
@@ -108,6 +116,10 @@ def get_parameter_legend(
     )
 
 
+# ------------------------------------------------------------------
+# Name      : draw_score_distribution
+# Function  : Plot and save the average training score curve.
+# ------------------------------------------------------------------
 def draw_score_distribution(
     training_episodes,
     scores,
@@ -215,6 +227,10 @@ def draw_score_distribution(
     plt.show()
 
 
+# ------------------------------------------------------------------
+# Name      : main
+# Function  : Parse command-line arguments and analyze training history.
+# ------------------------------------------------------------------
 def main():
     current_directory = os.path.dirname(
         os.path.abspath(__file__)
