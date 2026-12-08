@@ -7,6 +7,8 @@ import random
 from collections import defaultdict
 from datetime import datetime
 
+#from tables import Description
+
 from game import Agent
 from pacman import Directions
 
@@ -17,7 +19,7 @@ EPSILON = 0.3
 EPISILON_DECAY = 0.995
 MIN_EPSILON = 0.02
 SAVE_INTERVAL = 50
-TRAINING_NUM = 10000
+TRAINING_NUM = 1000
 
 """
 Use num to express the distance categories.
@@ -48,8 +50,13 @@ MOVE_AWAY_FROM_FOOD_PENALTY = -2
 
 MOVE_TOWARD_SCARED_GHOST_REWARD = 5
 
+
 class TimidAgent(Agent):
 
+    # ------------------------------------------------------------------
+    # Name      : __init__
+    # Function  : Initialize the agent and load saved training data.
+    # ------------------------------------------------------------------
     def __init__(
         self,
         alpha = ALPHA,
@@ -112,6 +119,11 @@ class TimidAgent(Agent):
 
 
         atexit.register(self.save_training_data)
+    
+    # ------------------------------------------------------------------
+    # Name      : get_candidate_actions
+    # Function  : Get legal actions, excluding STOP if possible.
+    # ------------------------------------------------------------------
     def get_candidate_actions(self, state):
 
         legalActions = state.getLegalPacmanActions()
@@ -127,6 +139,10 @@ class TimidAgent(Agent):
 
         return legalActions
 
+    # ------------------------------------------------------------------
+    # Name      : get_relative_direction
+    # Function  : Calculate the relative direction between two positions.
+    # ------------------------------------------------------------------
     def get_relative_direction(self, source, target):
         """
         Return relative direction as (horizontal, vertical).
@@ -162,6 +178,10 @@ class TimidAgent(Agent):
 
         return horizontal, vertical
 
+    # ------------------------------------------------------------------
+    # Name      : get_distance_bucket
+    # Function  : Convert a distance into a discrete distance category.
+    # ------------------------------------------------------------------
     def get_distance_bucket(self, distance):
 
         if distance <= DISTANCE_UNIT_1:
@@ -175,9 +195,17 @@ class TimidAgent(Agent):
 
         return DISTANCE_UNIT_4
 
+    # ------------------------------------------------------------------
+    # Name      : get_absolute_distance
+    # Function  : Calculate the Manhattan distance between two positions.
+    # ------------------------------------------------------------------
     def get_absolute_distance(self, position, otherPosition):
         return abs(position[0] - otherPosition[0]) + abs(position[1] - otherPosition[1])
 
+    # ------------------------------------------------------------------
+    # Name      : get_nearest_position_info
+    # Function  : Get the nearest target direction and distance category.
+    # ------------------------------------------------------------------
     def get_nearest_position_info(
         self,
         pacmanPosition,
@@ -208,6 +236,10 @@ class TimidAgent(Agent):
 
         return direction, distanceBucket
 
+    # ------------------------------------------------------------------
+    # Name      : get_nearest_danger_distance
+    # Function  : Find the distance to the nearest dangerous ghost.
+    # ------------------------------------------------------------------
     def get_nearest_danger_distance(self, state):
 
         pacmanX, pacmanY = state.getPacmanPosition()
@@ -234,6 +266,10 @@ class TimidAgent(Agent):
 
         return min(distances)
 
+    # ------------------------------------------------------------------
+    # Name      : get_state_key
+    # Function  : Extract features to construct a discrete state key.
+    # ------------------------------------------------------------------
     def get_state_key(self, state):
 
         pacmanPosition = state.getPacmanPosition()
@@ -288,9 +324,17 @@ class TimidAgent(Agent):
             foodDistance
         )
 
+    # ------------------------------------------------------------------
+    # Name      : get_q_value
+    # Function  : Return the Q-value for a given state-action pair.
+    # ------------------------------------------------------------------
     def get_q_value(self, stateKey, action):
         return self.qValues[(stateKey, action)]
 
+    # ------------------------------------------------------------------
+    # Name      : choose_action
+    # Function  : Select an action using the epsilon-greedy policy.
+    # ------------------------------------------------------------------
     def choose_action(self, stateKey, legalActions):
 
         if not legalActions:
@@ -318,6 +362,10 @@ class TimidAgent(Agent):
 
         return random.choice(bestActions)
 
+    # ------------------------------------------------------------------
+    # Name      : update_sarsa
+    # Function  : Update the Q-value using the SARSA algorithm.
+    # ------------------------------------------------------------------
     def update_sarsa(self, stateKey, action, reward, nextStateKey, nextAction):
         """
         SARSA update:
@@ -347,6 +395,10 @@ class TimidAgent(Agent):
         self.qValues[(stateKey, action)] = newQValue
         self.trainingDataChanged = True
 
+    # ------------------------------------------------------------------
+    # Name      : update_q_learning
+    # Function  : Update the Q-value using the Q-Learning algorithm.
+    # ------------------------------------------------------------------
     def update_q_learning(self, stateKey, action, reward, nextStateKey, nextLegalActions):
         """
         Q-learning update:
@@ -379,6 +431,10 @@ class TimidAgent(Agent):
         self.qValues[(stateKey, action)] = newQValue
         self.trainingDataChanged = True
 
+    # ------------------------------------------------------------------
+    # Name      : update_sarsa
+    # Function  : Update the Q-value using the SARSA algorithm.
+    # ------------------------------------------------------------------
     def update_sarsa(self, stateKey, action, reward, nextStateKey, nextAction):
         """
         SARSA:
@@ -405,6 +461,10 @@ class TimidAgent(Agent):
         self.trainingDataChanged = True
 
 
+    # ------------------------------------------------------------------
+    # Name      : calculate_reward
+    # Function  : Calculate the shaped reward for a state transition.
+    # ------------------------------------------------------------------
     def calculate_reward(self, previousState, currentState, terminal = False):
         """
         r_t = R_step
@@ -553,6 +613,10 @@ class TimidAgent(Agent):
         return reward
 
 
+    # ------------------------------------------------------------------
+    # Name      : calculateReward_old
+    # Function  : Calculate rewards using the legacy score-based method.
+    # ------------------------------------------------------------------
     def calculateReward_old(
         self,
         currentScore,
@@ -594,6 +658,10 @@ class TimidAgent(Agent):
 
         return reward
 
+    # ------------------------------------------------------------------
+    # Name      : getAction
+    # Function  : Update the Q-table and select the next action.
+    # ------------------------------------------------------------------
     def getAction(self, state):
 
         self.episodeSteps += 1
@@ -630,6 +698,10 @@ class TimidAgent(Agent):
 
         return currentAction
 
+    # ------------------------------------------------------------------
+    # Name      : load_training_data
+    # Function  : Load saved Q-values and training episode count.
+    # ------------------------------------------------------------------
     def load_training_data(self):
 
         if not os.path.exists(self.qFile):
@@ -667,6 +739,10 @@ class TimidAgent(Agent):
         ) as error:
             print("Could not load Q-learning data:", error)
 
+    # ------------------------------------------------------------------
+    # Name      : save_training_data
+    # Function  : Save Q-values and training information to a file.
+    # ------------------------------------------------------------------
     def save_training_data(self):
 
         if not self.trainingDataChanged:
@@ -716,6 +792,10 @@ class TimidAgent(Agent):
                 error
             )
 
+    # ------------------------------------------------------------------
+    # Name      : recordEpisode
+    # Function  : Record the episode results in the CSV file.
+    # ------------------------------------------------------------------
     def recordEpisode(
         self,
         state,
@@ -777,6 +857,10 @@ class TimidAgent(Agent):
             print("Could not record episode history:", error)
 
 
+    # ------------------------------------------------------------------
+    # Name      : final
+    # Function  : Handle episode completion, logging, and training updates.
+    # ------------------------------------------------------------------
     def final(self, state):
         wasTraining = self.alpha > 0
 
